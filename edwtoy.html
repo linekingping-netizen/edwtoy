@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>享頑一番 | 官方網站</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --brand-red: #e60012;
+            --brand-gold: #f6b400;
+            --brand-dark: #1a1a1a;
+            --brand-grey: #f4f4f4;
+            --google-yellow: #f1c40f; /* Google 評價專用金 */
+            --japan-blue: #2c3e50;    /* 日本連線專用深藍 */
+        }
+
+        /* --- 基礎設定 --- */
+        * { box-sizing: border-box; }
+        body, html {
+            margin: 0; padding: 0;
+            font-family: 'Noto Sans TC', sans-serif;
+            background: var(--brand-grey);
+            overflow-x: hidden;
+        }
+
+        /* --- 撕籤互動層 (一格一格撕開) --- */
+        #kuji-overlay {
+            position: fixed; inset: 0;
+            background: radial-gradient(circle, #333, #000);
+            display: flex; justify-content: center; align-items: center;
+            z-index: 10000;
+        }
+
+        .kuji-ticket {
+            position: relative;
+            width: 360px; height: 180px;
+            background: #fff; border: 4px solid #000;
+            box-shadow: 0 0 40px rgba(0,0,0,0.8);
+            overflow: hidden; user-select: none; touch-action: none;
+        }
+
+        .result-bg {
+            position: absolute; inset: 0;
+            background: linear-gradient(135deg, var(--brand-red), #800000);
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            z-index: 1;
+        }
+
+        .result-bg h2 { color: var(--brand-gold); font-size: 3rem; margin: 0; text-shadow: 3px 3px 0 #000; }
+
+        #segments-container { position: absolute; inset: 0; z-index: 2; display: flex; }
+
+        .tear-segment {
+            flex: 1; height: 100%; background: #222;
+            border-right: 1px dashed rgba(255,255,255,0.1);
+            transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94); transform-origin: top;
+        }
+
+        #pull-tab {
+            position: absolute; left: -10px; top: 50%;
+            width: 60px; height: 100px; background: #fff; border: 3px solid #000;
+            border-radius: 0 50px 50px 0; transform: translateY(-50%);
+            z-index: 10; cursor: grab; display: flex; align-items: center; justify-content: flex-end; padding-right: 10px;
+            box-shadow: 5px 0 15px rgba(0,0,0,0.5);
+        }
+
+        /* --- 主網頁 --- */
+        #main-site { display: none; opacity: 0; transition: opacity 1s ease; }
+
+        nav {
+            background: #000; color: #fff; padding: 15px 5%;
+            display: flex; justify-content: space-between; align-items: center;
+            position: sticky; top: 0; z-index: 1000;
+        }
+        nav .logo { font-size: 1.5rem; font-weight: 900; color: var(--brand-gold); }
+        nav ul { list-style: none; display: flex; margin: 0; padding: 0; }
+        nav ul li { margin-left: 20px; }
+        nav ul li a { color: #fff; text-decoration: none; font-size: 0.9rem; font-weight: bold; }
+
+        .hero {
+            background: linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.7)), url('https://images.unsplash.com/photo-1608889175123-8ee362201f81?auto=format&fit=crop&w=1350&q=80');
+            background-size: cover; background-position: center;
+            height: 400px; display: flex; flex-direction: column; justify-content: center; align-items: center; color: #fff; text-align: center;
+        }
+
+        .section-title { text-align: center; margin: 60px 0 30px; font-size: 2.2rem; }
+        .section-title span { color: var(--brand-red); font-weight: 900; }
+
+        /* --- 社群選單網格 (6格版本) --- */
+        .social-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 20px; max-width: 1200px; margin: 0 auto; padding: 0 20px;
+        }
+
+        .social-card {
+            background: #fff; border-radius: 12px; padding: 35px 25px;
+            text-align: center; text-decoration: none; color: inherit;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            transition: all 0.3s ease; border-bottom: 6px solid #ccc;
+        }
+
+        .social-card:hover { transform: translateY(-8px); box-shadow: 0 12px 25px rgba(0,0,0,0.1); }
+
+        /* 各別配色 */
+        .social-card.yt { border-color: #ff0000; }
+        .social-card.line { border-color: #00b900; }
+        .social-card.fb { border-color: #1877f2; }
+        .social-card.ig { border-color: #e4405f; }
+        .social-card.google { border-color: var(--google-yellow); background: #fffcf0; }
+        .social-card.japan { border-color: var(--japan-blue); background: #f0f4f7; }
+
+        .social-card h3 { margin: 15px 0 8px; font-size: 1.4rem; font-weight: 900; }
+        .social-card p { color: #666; font-size: 0.95rem; line-height: 1.5; }
+        .icon-circle {
+            width: 70px; height: 70px; background: #f8f8f8; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; margin: 0 auto;
+            font-size: 2rem; border: 2px solid #eee;
+        }
+
+        /* 公告與頁腳 */
+        .news-section { max-width: 1200px; margin: 60px auto; padding: 0 20px; }
+        .news-box { background: #fff; border-radius: 15px; padding: 30px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+        .news-item { display: flex; justify-content: space-between; padding: 15px 0; border-bottom: 1px solid #eee; }
+        footer { background: #000; color: #666; padding: 40px; text-align: center; margin-top: 60px; }
+    </style>
+</head>
+<body>
+
+    <audio id="tear-sound" preload="auto">
+        <source src="https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3" type="audio/mpeg">
+    </audio>
+
+    <div id="kuji-overlay">
+        <div class="kuji-ticket">
+            <div class="result-bg"><h2>享頑一番</h2></div>
+            <div id="segments-container">
+                <div class="tear-segment"></div><div class="tear-segment"></div>
+                <div class="tear-segment"></div><div class="tear-segment"></div>
+                <div class="tear-segment"></div><div class="tear-segment"></div>
+                <div class="tear-segment"></div><div class="tear-segment"></div>
+                <div class="tear-segment"></div><div class="tear-segment"></div>
+            </div>
+            <div id="pull-tab"></div>
+        </div>
+    </div>
+
+    <div id="main-site">
+        <nav>
+            <div class="logo">享頑一番</div>
+            <ul>
+                <li><a href="#home">首頁</a></li>
+                <li><a href="#social">聯絡與社群</a></li>
+                <li><a href="#news">最新動態</a></li>
+            </ul>
+        </nav>
+
+        <section class="hero" id="home">
+            <h1 style="font-size: 3.5rem; color: var(--brand-gold);">最專業的一番賞情報站</h1>
+            <p style="font-size: 1.2rem;">專業採購、誠信開抽、享頑每一天</p>
+        </section>
+
+        <h2 class="section-title" id="social">快速導覽 <span>XIANG WAN</span></h2>
+
+        <div class="social-grid">
+            <a href="#" class="social-card google">
+                <div class="icon-circle">⭐</div>
+                <h3>Google 商家評價</h3>
+                <p>好評募集中！給予我們支持與五星鼓勵，是我們進步的最大動力。</p>
+            </a>
+
+            <a href="#" class="social-card japan">
+                <div class="icon-circle">✈️</div>
+                <h3>日本現場連線</h3>
+                <p>東京、大阪實時採購連線，為您帶回最快、最熱門的日版一番賞與週邊。</p>
+            </a>
+
+            <a href="#" class="social-card yt">
+                <div class="icon-circle">🎬</div>
+                <h3>YouTube 頻道</h3>
+                <p>精彩開箱影片、盲盒實測、抽獎紀錄，不錯過任何熱血瞬間。</p>
+            </a>
+
+            <a href="#" class="social-card line">
+                <div class="icon-circle">💬</div>
+                <h3>Line 交流群</h3>
+                <p>即時到貨通知、社群專屬預購與抽獎活動，最快情報都在這。</p>
+            </a>
+
+            <a href="#" class="social-card fb">
+                <div class="icon-circle">📘</div>
+                <h3>Facebook 專頁</h3>
+                <p>最新預購資訊、店鋪日常動態、展覽與線下活動預告。</p>
+            </a>
+
+            <a href="#" class="social-card ig">
+                <div class="icon-circle">📸</div>
+                <h3>Instagram</h3>
+                <p>公仔模型精美攝影、短影音開箱情報，追蹤收藏家的日常。</p>
+            </a>
+        </div>
+
+        <div class="news-section" id="news">
+            <div class="news-box">
+                <h2>最新公告 / NEWS</h2>
+                <div class="news-item">
+                    <span>【連線預告】5/5 日本東京秋葉原現場連線採購開始！</span>
+                    <span style="color:#aaa;">2026/04/28</span>
+                </div>
+                <div class="news-item">
+                    <span>【評價活動】給予 Google 五星好評，現場抽獎額外多一抽！</span>
+                    <span style="color:#aaa;">2026/04/20</span>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>© 2026 享頑一番 | 又夜整合行銷有限公司 版權所有</p>
+        </div>
+    </div>
+
+    <script>
+        const tab = document.getElementById('pull-tab');
+        const segments = document.querySelectorAll('.tear-segment');
+        const sound = document.getElementById('tear-sound');
+        const overlay = document.getElementById('kuji-overlay');
+        const site = document.getElementById('main-site');
+
+        let isDragging = false;
+        let startX = 0;
+        let lastIdx = -1;
+
+        const start = (e) => {
+            isDragging = true;
+            startX = e.touches ? e.touches[0].clientX : e.clientX;
+            sound.play(); sound.pause();
+        };
+
+        const move = (e) => {
+            if (!isDragging) return;
+            const x = e.touches ? e.touches[0].clientX : e.clientX;
+            let walk = x - startX;
+            if (walk > 0) {
+                tab.style.transform = `translateY(-50%) translateX(${walk}px)`;
+                const segWidth = 360 / segments.length;
+                const currentIdx = Math.floor(walk / segWidth);
+                if (currentIdx > lastIdx && currentIdx < segments.length) {
+                    for (let i = 0; i <= currentIdx; i++) {
+                        if (!segments[i].dataset.torn) {
+                            segments[i].style.transform = `translateY(-110%) rotate(${10 + Math.random() * 15}deg)`;
+                            segments[i].style.opacity = '0';
+                            segments[i].dataset.torn = "true";
+                            sound.currentTime = 0; sound.play();
+                        }
+                    }
+                    lastIdx = currentIdx;
+                }
+                if (walk > 320) complete();
+            }
+        };
+
+        const end = () => {
+            if (!isDragging) return;
+            isDragging = false;
+            if (lastIdx < segments.length - 1) {
+                tab.style.transition = '0.4s';
+                tab.style.transform = 'translateY(-50%) translateX(0px)';
+                segments.forEach(s => { s.style.transform = 'none'; s.style.opacity = '1'; delete s.dataset.torn; });
+                lastIdx = -1;
+                setTimeout(() => tab.style.transition = 'none', 400);
+            }
+        };
+
+        function complete() {
+            isDragging = false;
+            tab.style.opacity = '0';
+            setTimeout(() => {
+                overlay.style.transition = 'opacity 0.8s';
+                overlay.style.opacity = '0';
+                setTimeout(() => {
+                    overlay.style.display = 'none';
+                    site.style.display = 'block';
+                    setTimeout(() => site.style.opacity = '1', 50);
+                }, 800);
+            }, 300);
+        }
+
+        tab.addEventListener('mousedown', start);
+        window.addEventListener('mousemove', move);
+        window.addEventListener('mouseup', end);
+        tab.addEventListener('touchstart', start, {passive: false});
+        window.addEventListener('touchmove', (e) => { if(isDragging) e.preventDefault(); move(e); }, {passive: false});
+        window.addEventListener('touchend', onEnd = end);
+    </script>
+</body>
+</html>
